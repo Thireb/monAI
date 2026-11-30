@@ -1,0 +1,41 @@
+{# Optional bill reminder fields for a line form. Context: form (LineForm). #}
+<details class="line-sheet__edit line-reminder"{% if form.reminder_section_open %} open{% endif %}>
+    <summary>Bill reminder (optional)</summary>
+    <p class="small muted">
+        Shows a home banner before the due month and can add this line when that
+        month starts.
+    </p>
+    <div class="line-form__fields">
+        <label class="check">
+            {{ form.bill_reminder_enabled }} {{ form.bill_reminder_enabled.label }}
+        </label>
+        <label class="field">
+            {{ form.bill_reminder_next_date.label }}
+            {{ form.bill_reminder_next_date }}
+            {% for error in form.bill_reminder_next_date.errors %}
+                <span class="form-error">{{ error }}</span>
+            {% endfor %}
+        </label>
+        <label class="field">
+            {{ form.bill_reminder_days_before.label }}
+            {{ form.bill_reminder_days_before }}
+            {% for error in form.bill_reminder_days_before.errors %}
+                <span class="form-error">{{ error }}</span>
+            {% endfor %}
+        </label>
+        <label class="field">
+            {{ form.bill_reminder_severity.label }}
+            {{ form.bill_reminder_severity }}
+            {% for error in form.bill_reminder_severity.errors %}
+                <span class="form-error">{{ error }}</span>
+            {% endfor %}
+        </label>
+        <label class="field">
+            {{ form.bill_reminder_recurrence_months.label }}
+            {{ form.bill_reminder_recurrence_months }}
+            {% for error in form.bill_reminder_recurrence_months.errors %}
+                <span class="form-error">{{ error }}</span>
+            {% endfor %}
+        </label>
+    </div>
+</details>

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from dateutil.relativedelta import relativedelta
+from django.contrib.auth.models import AbstractBaseUser
 
 from budgetapp.models import BillReminder, Budget, Expense
 
@@ -59,3 +60,39 @@ def apply_bill_reminders_to_budget(budget: Budget) -> int:
         advance_next_bill_date(reminder)
         created += 1
     return created
+
+
+def sync_expense_bill_reminder(
+    *,
+    user: AbstractBaseUser,
+    expense: Expense,
+    enabled: bool,
+    next_bill_date: date | None,
+    remind_days_before: int,
+    severity: str,
+    recurrence_months: int,
+) -> None:
+    """Attach, update, or detach a BillReminder from an expense based on form data."""
+    if not enabled:
+        if expense.bill_reminder_id:
+            expense.bill_reminder = None
+            expense.save(update_fields=["bill_reminder", "updated_at"])
+        return
+    if next_bill_date is None:
+        return
+    if expense.bill_reminder_id:
+        br = BillReminder.objects.get(pk=expense.bill_reminder_id, user=user)
+    else:
+        br = BillReminder(user=user)
+    br.name = expense.name
+    br.amount = expense.amount
+    br.category_id = expense.category_id
+    br.tag_id = expense.tag_foreign_key_id
+    br.next_bill_date = next_bill_date
+    br.remind_days_before = max(1, int(remind_days_before))
+    br.severity = severity
+    br.recurrence_months = max(1, int(recurrence_months))
+    br.is_active = True
+    br.save()
+    expense.bill_reminder = br
+    expense.save(update_fields=["bill_reminder", "updated_at"])

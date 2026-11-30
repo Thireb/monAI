@@ -1,5 +1,5 @@
 {# Edit sheet body for an account, category or bill. Context: kind, noun, form, item, delete_note, is_debt. #}
-<div class="stack">
+<div class="stack sheet__content">
     <div class="row">
         <h2 id="edit-sheet-title">
             {% if item %}
@@ -15,14 +15,51 @@
           hx-target="#edit-sheet-body"
           hx-swap="innerHTML"
           hx-disabled-elt="find button[type='submit']">
-        {% include "app/components/form_fields.html" %}
+        {% if kind == "bill" %}
+            <div class="line-form__fields">
+                {% for field in form %}
+                    {% if field.name == "remind_days_before" or field.name == "recurrence_months" %}
+                    {% elif field.field.widget.input_type == "checkbox" %}
+                        <label class="check">{{ field }} {{ field.label }}</label>
+                    {% else %}
+                        <label class="field">
+                            {{ field.label }}
+                            {{ field }}
+                            {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                        </label>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <details class="line-sheet__edit line-reminder"{% if form.remind_days_before.errors or form.recurrence_months.errors %} open{% endif %}>
+                <summary>Reminder schedule (optional)</summary>
+                <div class="line-form__fields">
+                    <label class="field">
+                        {{ form.remind_days_before.label }}
+                        {{ form.remind_days_before }}
+                        {% for error in form.remind_days_before.errors %}
+                            <span class="form-error">{{ error }}</span>
+                        {% endfor %}
+                    </label>
+                    <label class="field">
+                        {{ form.recurrence_months.label }}
+                        {{ form.recurrence_months }}
+                        {% for error in form.recurrence_months.errors %}
+                            <span class="form-error">{{ error }}</span>
+                        {% endfor %}
+                    </label>
+                </div>
+            </details>
+        {% else %}
+            {% include "app/components/form_fields.html" %}
+        {% endif %}
         {% if is_debt %}
             <p class="small muted">
                 This account belongs to a debt. Lines that use it count as repayments.
             </p>
         {% endif %}
-        <div class="row">
+        <div class="row sheet-actions">
             <button type="submit" class="btn btn--primary">Save</button>
+            <button type="button" class="btn" data-close-edit-sheet>Cancel</button>
             {% if item and not is_debt %}
                 <button type="button"
                         class="btn btn--danger"

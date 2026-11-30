@@ -1,6 +1,6 @@
 {% load app_format %}
 {# Body of the line sheet. Context: line, line_view, budget, form, spends, message, spend_error, edit_open. #}
-<div class="stack" data-line-sheet="{{ line.pk }}">
+<div class="stack sheet__content" data-line-sheet="{{ line.pk }}">
     <div class="row">
         <h2 id="edit-sheet-title">{{ line.name }}</h2>
         <button type="button" class="icon-btn" data-close-edit-sheet aria-label="Close">✕</button>
@@ -85,7 +85,8 @@
               hx-disabled-elt="find button[type='submit']">
             <div class="line-form__fields">
                 {% for field in form %}
-                    {% if field.field.widget.input_type == "checkbox" %}
+                    {% if field.name in form.REMINDER_FIELDS %}
+                    {% elif field.field.widget.input_type == "checkbox" %}
                         <label class="check">{{ field }} {{ field.label }}</label>
                     {% else %}
                         <label class="field">
@@ -96,8 +97,12 @@
                     {% endif %}
                 {% endfor %}
             </div>
-            <div class="row">
+            {% include "app/partials/line_reminder_fields.html" with form=form %}
+            <div class="row sheet-actions">
                 <button type="submit" class="btn btn--primary">Save changes</button>
+                <button type="button"
+                        class="btn"
+                        data-close-edit-sheet>Cancel</button>
                 <button type="button"
                         class="btn btn--danger"
                         hx-post="{% url 'app:line_delete' pk=line.pk %}"

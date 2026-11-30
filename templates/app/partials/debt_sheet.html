@@ -49,8 +49,9 @@
               hx-swap="innerHTML"
               hx-disabled-elt="find button[type='submit']">
             {% include "app/components/form_fields.html" %}
-            <div class="row">
+            <div class="row sheet-actions">
                 <button type="submit" class="btn btn--primary">Save changes</button>
+                <button type="button" class="btn" data-close-edit-sheet>Cancel</button>
                 <button type="button"
                         class="btn btn--danger"
                         hx-post="{% url 'app:debt_delete' pk=debt.pk %}"

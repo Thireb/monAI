@@ -9,7 +9,11 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from budgetapp.bill_reminder_utils import apply_bill_reminders_to_budget, reminder_start_date
+from budgetapp.bill_reminder_utils import (
+    apply_bill_reminders_to_budget,
+    reminder_start_date,
+    sync_expense_bill_reminder,
+)
 from budgetapp.models import BillReminder, Budget, Expense
 
 User = get_user_model()
@@ -113,3 +117,96 @@ class BillReminderViewTests(TestCase):
         b = Budget.objects.get(user=self.user, month=date(2030, 4, 1))
         self.assertEqual(b.expenses.count(), 1)
         self.assertEqual(b.expenses.first().name, "Property tax")
+
+    def test_bill_sheet_collapses_reminder_schedule(self) -> None:
+        r = self.client.get(reverse("app:manage_new", kwargs={"kind": "bill"}))
+        self.assertContains(r, "Reminder schedule (optional)")
+        self.assertContains(r, 'class="line-sheet__edit line-reminder"')
+        self.assertNotContains(r, 'class="line-sheet__edit line-reminder" open')
+
+
+class ExpenseBillReminderSyncTests(TestCase):
+    """Line forms can attach or clear a bill reminder."""
+
+    def setUp(self) -> None:
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="syncuser", email="sync@example.com", password="pw-test-12"
+        )
+        self.client.login(email="sync@example.com", password="pw-test-12")
+        self.budget = Budget.objects.create(
+            user=self.user, month=date(2031, 3, 1), income=Decimal("50000")
+        )
+        self.month_kwargs = {"year": 2031, "month": 3}
+
+    def test_sync_helper_attaches_and_clears(self) -> None:
+        line = Expense.objects.create(budget=self.budget, name="Insurance", amount=Decimal("900"))
+        sync_expense_bill_reminder(
+            user=self.user,
+            expense=line,
+            enabled=True,
+            next_bill_date=date(2032, 1, 10),
+            remind_days_before=45,
+            severity=BillReminder.Severity.LOW,
+            recurrence_months=12,
+        )
+        line.refresh_from_db()
+        self.assertIsNotNone(line.bill_reminder_id)
+        br = BillReminder.objects.get(pk=line.bill_reminder_id)
+        self.assertEqual(br.remind_days_before, 45)
+        self.assertEqual(br.next_bill_date, date(2032, 1, 10))
+        sync_expense_bill_reminder(
+            user=self.user,
+            expense=line,
+            enabled=False,
+            next_bill_date=None,
+            remind_days_before=30,
+            severity=BillReminder.Severity.MEDIUM,
+            recurrence_months=12,
+        )
+        line.refresh_from_db()
+        self.assertIsNone(line.bill_reminder_id)
+
+    def test_add_line_with_reminder(self) -> None:
+        url = reverse("app:line_create", kwargs=self.month_kwargs)
+        response = self.client.post(
+            url,
+            {
+                "line-name": "Insurance",
+                "line-amount": "900",
+                "line-bill_reminder_enabled": "on",
+                "line-bill_reminder_next_date": "2032-01-10",
+                "line-bill_reminder_days_before": "45",
+                "line-bill_reminder_severity": BillReminder.Severity.LOW,
+                "line-bill_reminder_recurrence_months": "12",
+            },
+        )
+        self.assertContains(response, 'Added the line "Insurance"')
+        line = Expense.objects.get(name="Insurance")
+        self.assertIsNotNone(line.bill_reminder_id)
+        br = line.bill_reminder
+        assert br is not None
+        self.assertEqual(br.remind_days_before, 45)
+        self.assertEqual(br.next_bill_date, date(2032, 1, 10))
+
+    def test_line_sheet_reminder_section_closed_by_default(self) -> None:
+        line = Expense.objects.create(budget=self.budget, name="Rent", amount=Decimal("20000"))
+        response = self.client.get(reverse("app:line_sheet", kwargs={"pk": line.pk}))
+        self.assertContains(response, "Bill reminder (optional)")
+        self.assertContains(response, 'class="line-sheet__edit line-reminder"')
+        self.assertNotContains(response, 'class="line-sheet__edit line-reminder" open')
+
+    def test_edit_line_opens_reminder_when_linked(self) -> None:
+        line = Expense.objects.create(budget=self.budget, name="Tax", amount=Decimal("500"))
+        sync_expense_bill_reminder(
+            user=self.user,
+            expense=line,
+            enabled=True,
+            next_bill_date=date(2031, 8, 1),
+            remind_days_before=14,
+            severity=BillReminder.Severity.MEDIUM,
+            recurrence_months=12,
+        )
+        response = self.client.get(reverse("app:line_sheet", kwargs={"pk": line.pk}))
+        self.assertContains(response, 'class="line-sheet__edit line-reminder" open')
+        self.assertContains(response, 'value="2031-08-01"')

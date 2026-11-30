@@ -26,7 +26,48 @@ from budgetapp.models import (
 
 
 class LineForm(forms.ModelForm):
-    """Add an expense line to a month. Category and account lists hold the user's own only."""
+    """Add an expense line to a month. Category and account lists hold the user's own only.
+
+    Optional bill-reminder fields sit outside the model fields. Views call
+    ``sync_expense_bill_reminder`` after a successful save when the web form
+    includes them.
+    """
+
+    REMINDER_FIELDS = (
+        "bill_reminder_enabled",
+        "bill_reminder_next_date",
+        "bill_reminder_days_before",
+        "bill_reminder_severity",
+        "bill_reminder_recurrence_months",
+    )
+
+    bill_reminder_enabled = forms.BooleanField(
+        required=False,
+        label="Track next due date",
+    )
+    bill_reminder_next_date = forms.DateField(
+        required=False,
+        label="Next due date",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    bill_reminder_days_before = forms.IntegerField(
+        required=False,
+        label="Remind me (days before)",
+        min_value=1,
+        initial=30,
+    )
+    bill_reminder_severity = forms.ChoiceField(
+        required=False,
+        label="Severity",
+        choices=BillReminder.Severity.choices,
+        initial=BillReminder.Severity.MEDIUM,
+    )
+    bill_reminder_recurrence_months = forms.IntegerField(
+        required=False,
+        label="Repeat every (months)",
+        min_value=1,
+        initial=12,
+    )
 
     class Meta:
         model = Expense
@@ -42,6 +83,7 @@ class LineForm(forms.ModelForm):
     def __init__(self, *args: Any, user: AbstractBaseUser, **kwargs: Any) -> None:
         """Limit the category and account choices to ``user``."""
         super().__init__(*args, **kwargs)
+        self.user = user
         self.fields["category"].queryset = Category.objects.filter(user=user).order_by("name")
         self.fields["tag_foreign_key"].queryset = Tag.objects.filter(
             user=user, is_active=True
@@ -53,6 +95,17 @@ class LineForm(forms.ModelForm):
         self.fields["amount"].min_value = Decimal("0")
         self.fields["amount"].widget.attrs.update({"inputmode": "decimal", "min": "0"})
         self.fields["name"].widget.attrs.update({"autocomplete": "off"})
+        for name in ("bill_reminder_days_before", "bill_reminder_recurrence_months"):
+            self.fields[name].widget.attrs["min"] = "1"
+        reminder = None
+        if self.instance and self.instance.pk and self.instance.bill_reminder_id:
+            reminder = self.instance.bill_reminder
+        if reminder is not None:
+            self.fields["bill_reminder_enabled"].initial = True
+            self.fields["bill_reminder_next_date"].initial = reminder.next_bill_date
+            self.fields["bill_reminder_days_before"].initial = reminder.remind_days_before
+            self.fields["bill_reminder_severity"].initial = reminder.severity
+            self.fields["bill_reminder_recurrence_months"].initial = reminder.recurrence_months
 
     def clean_amount(self) -> Decimal:
         """The amount cannot be negative."""
@@ -60,6 +113,39 @@ class LineForm(forms.ModelForm):
         if amount < 0:
             raise forms.ValidationError("The amount cannot be negative.")
         return amount
+
+    def clean(self) -> dict[str, Any]:
+        """A tracked reminder needs a next due date."""
+        cleaned = super().clean() or {}
+        if cleaned.get("bill_reminder_enabled") and not cleaned.get("bill_reminder_next_date"):
+            self.add_error(
+                "bill_reminder_next_date",
+                "Pick the next due date, or turn off the reminder.",
+            )
+        return cleaned
+
+    @property
+    def reminder_section_open(self) -> bool:
+        """Open the reminder dropdown when it has a value or a field error."""
+        if any(self.errors.get(name) for name in self.REMINDER_FIELDS):
+            return True
+        if self.is_bound:
+            return bool(self["bill_reminder_enabled"].value())
+        return bool(self.fields["bill_reminder_enabled"].initial)
+
+    def reminder_sync_kwargs(self) -> dict[str, Any]:
+        """Keyword arguments for ``sync_expense_bill_reminder`` from cleaned data."""
+        enabled = bool(self.cleaned_data.get("bill_reminder_enabled"))
+        days = self.cleaned_data.get("bill_reminder_days_before") or 30
+        months = self.cleaned_data.get("bill_reminder_recurrence_months") or 12
+        severity = self.cleaned_data.get("bill_reminder_severity") or BillReminder.Severity.MEDIUM
+        return {
+            "enabled": enabled,
+            "next_bill_date": self.cleaned_data.get("bill_reminder_next_date"),
+            "remind_days_before": int(days),
+            "severity": severity,
+            "recurrence_months": int(months),
+        }
 
 
 class GoalForm(forms.ModelForm):

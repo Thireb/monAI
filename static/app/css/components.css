@@ -656,17 +656,25 @@ a {
 
 /* ---------- Sheet (modal / bottom sheet) ---------- */
 
+/* Keep the page behind a sheet from scrolling on short screens. */
+html:has(.sheet[open]) {
+  overflow: hidden;
+}
+
 .sheet {
   width: min(560px, 100%);
-  max-height: min(92vh, 760px);
+  max-height: min(92dvh, 760px);
   margin: auto auto 0;
-  padding: 12px 20px 24px;
+  padding: 12px 20px 0;
   border: 0;
   border-radius: 32px 32px 0 0;
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-lift);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .sheet::backdrop {
@@ -677,7 +685,7 @@ a {
   .sheet {
     margin: auto;
     border-radius: var(--radius-lg);
-    padding: 24px 28px 28px;
+    padding: 24px 28px 0;
   }
 }
 
@@ -687,6 +695,33 @@ a {
   border-radius: 999px;
   background: var(--line);
   margin: 0 auto 12px;
+  flex: 0 0 auto;
+}
+
+.sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 24px;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 721px) {
+  .sheet__body {
+    padding-bottom: 28px;
+  }
+}
+
+.sheet-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 8px;
+  padding-top: 12px;
+  padding-bottom: 4px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
 }
 
 .sheet__amount {
