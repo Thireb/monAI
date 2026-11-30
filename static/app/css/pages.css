@@ -129,7 +129,7 @@ legend {
 }
 
 details[open] > .card__summary::after,
-.line-sheet__edit[open] summary::after {
+.line-sheet__edit[open] > summary::after {
   transform: rotate(-135deg);
 }
 
@@ -443,8 +443,16 @@ details[open] > .card__summary::after,
   cursor: pointer;
 }
 
-.line-sheet__edit[open] summary {
+.line-sheet__edit[open] > summary {
   margin-bottom: 8px;
+}
+
+.line-reminder {
+  margin-top: 4px;
+}
+
+.line-reminder > .small {
+  margin: 0 0 8px;
 }
 
 /* ---------- Bill timeline ---------- */

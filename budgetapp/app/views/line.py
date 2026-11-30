@@ -16,6 +16,7 @@ from django.utils import timezone
 from django.views import View
 
 from budgetapp.app.forms import LineForm
+from budgetapp.bill_reminder_utils import sync_expense_bill_reminder
 from budgetapp.models import Budget, Expense, SubExpense
 from budgetapp.services.month import build_month_snapshot
 from budgetapp.services.quick_add import QuickAddError, parse_amount, record_return, record_spend
@@ -26,7 +27,7 @@ from .base import month_date, sheet_done
 def editable_line(request: HttpRequest, pk: int) -> Expense:
     """Return the user's line ``pk`` in a month that is not archived, or raise 404."""
     return get_object_or_404(
-        Expense.objects.select_related("budget"),
+        Expense.objects.select_related("budget", "bill_reminder"),
         pk=pk,
         budget__user=request.user,
         budget__is_archived=False,
@@ -75,6 +76,7 @@ class LineCreateView(LoginRequiredMixin, View):
         line = form.save(commit=False)
         line.budget = budget
         line.save()
+        sync_expense_bill_reminder(user=request.user, expense=line, **form.reminder_sync_kwargs())
         response = render(
             request,
             "app/partials/line_form.html",
@@ -115,6 +117,8 @@ class LineSheetView(LoginRequiredMixin, View):
         if not form.is_valid():
             return render_line_sheet(request, line, form=form)
         line = form.save()
+        sync_expense_bill_reminder(user=request.user, expense=line, **form.reminder_sync_kwargs())
+        line.refresh_from_db()
         response = render_line_sheet(request, line, message="Saved.", edit_open=True)
         response["HX-Trigger"] = "monthChanged"
         return response
