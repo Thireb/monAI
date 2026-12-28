@@ -671,10 +671,14 @@ html:has(.sheet[open]) {
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-lift);
-  display: flex;
   flex-direction: column;
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+/* display:flex on every .sheet would override the browser rule that hides a closed dialog. */
+.sheet[open] {
+  display: flex;
 }
 
 .sheet::backdrop {
