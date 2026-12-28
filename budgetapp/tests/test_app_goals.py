@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -157,6 +157,17 @@ class GoalsViewTests(TestCase):
         self.assertContains(response, "Goal reached!")
         self.goal.refresh_from_db()
         self.assertEqual(self.goal.current_amount, D("1000"))
+
+    def test_contribute_with_earlier_contribution(self) -> None:
+        GoalContribution.objects.create(
+            goal=self.goal, amount=D("100"), date=self.today - timedelta(days=10)
+        )
+        url = reverse("app:goal_contribute", kwargs={"pk": self.goal.pk})
+        response = self.client.post(url, {"amount": "50"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Added 50 to Trip.")
+        self.goal.refresh_from_db()
+        self.assertEqual(self.goal.current_amount, D("150"))
 
     def test_contribute_error(self) -> None:
         url = reverse("app:goal_contribute", kwargs={"pk": self.goal.pk})
