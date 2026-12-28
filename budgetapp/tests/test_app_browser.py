@@ -162,6 +162,23 @@ class AppBrowserTests(StaticLiveServerTestCase):
         page.reload(wait_until="domcontentloaded")
         self.assertEqual(page.get_attribute("html", "data-theme"), after)
 
+    def test_closed_sheets_stay_hidden(self) -> None:
+        urls = [
+            reverse("app:home"),
+            self.month_url,
+            reverse("app:goals"),
+            reverse("app:manage"),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                if self.context is not None:
+                    self.context.close()
+                    self.context = None
+                page = self.open(url, width=390, height=844)
+                self.assertFalse(page.locator("#quick-add").is_visible())
+                self.assertFalse(page.locator("#edit-sheet").is_visible())
+                self.assertTrue(page.is_visible(".bottom-nav"))
+
     def test_phone_layout(self) -> None:
         page = self.open(self.month_url, width=360, height=740)
         self.assertTrue(page.is_visible(".bottom-nav"))
