@@ -86,3 +86,27 @@ class GoalModelTests(TestCase):
         self.goal.save()
 
         self.assertIsNone(self.goal.is_on_track())
+
+    def test_projected_completion_with_contributions_on_different_days(self) -> None:
+        """Dated contributions should project completion without mixing Decimal and float."""
+        today = timezone.now().date()
+        GoalContribution.objects.create(
+            goal=self.goal,
+            amount=Decimal("100.00"),
+            date=today - timedelta(days=10),
+            source="Savings",
+        )
+        GoalContribution.objects.create(
+            goal=self.goal,
+            amount=Decimal("150.00"),
+            date=today,
+            source="Savings",
+        )
+
+        projected, monthly_rate, is_on_target = self.goal.get_projected_completion()
+
+        # Average 125 every 10 days is 375 a month. 750 left takes 60 days.
+        self.assertEqual(projected, today + timedelta(days=60))
+        self.assertEqual(monthly_rate, Decimal("375"))
+        self.assertIsInstance(monthly_rate, Decimal)
+        self.assertIsInstance(is_on_target, bool)

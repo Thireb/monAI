@@ -558,7 +558,7 @@ class Goal(models.Model):
             return 100
         return min(100, int((self.current_amount / self.target_amount) * 100))
 
-    def get_average_contribution(self) -> tuple[Decimal | float, float | int | None]:
+    def get_average_contribution(self) -> tuple[Decimal, Decimal | None]:
         """Calculate average contribution amount and frequency in days."""
         contributions = self.contributions.all().order_by("date")
         if not contributions:
@@ -568,7 +568,7 @@ class Goal(models.Model):
         amounts = [c.amount for c in contributions]
 
         # Calculate average amount
-        avg_amount = sum(amounts) / len(amounts)
+        avg_amount = sum(amounts, Decimal("0")) / Decimal(len(amounts))
 
         # Calculate average frequency in days
         if len(contributions) > 1:
@@ -577,16 +577,16 @@ class Goal(models.Model):
             # Calculate differences between consecutive dates
             intervals = [(dates[i + 1] - dates[i]).days for i in range(len(dates) - 1)]
             # Calculate average interval
-            avg_frequency = sum(intervals) / len(intervals)
+            avg_frequency = Decimal(sum(intervals)) / Decimal(len(intervals))
         else:
             # If only one contribution, use days since that contribution
             first_contrib_date = contributions[0].date
             days_since = (timezone.now().date() - first_contrib_date).days
-            avg_frequency = max(days_since, 30)  # Use at least 30 days if very recent
+            avg_frequency = Decimal(max(days_since, 30))  # Use at least 30 days if very recent
 
         return avg_amount, avg_frequency
 
-    def get_projected_completion(self) -> tuple[date | None, Decimal | float, bool]:
+    def get_projected_completion(self) -> tuple[date | None, Decimal, bool]:
         """Project completion date, monthly rate, and on-target status."""
         if self.current_amount >= self.target_amount:
             return None, Decimal("0"), True
@@ -600,7 +600,7 @@ class Goal(models.Model):
         remaining = self.target_amount - self.current_amount
 
         # Convert to monthly rate for comparison
-        monthly_rate = (avg_amount * 30) / avg_frequency
+        monthly_rate = (avg_amount * Decimal("30")) / avg_frequency
 
         # Calculate number of days needed at current rate
         days_needed = (remaining / avg_amount) * avg_frequency
