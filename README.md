@@ -86,6 +86,8 @@ The Flutter Android app was removed on 2026-10-15. Its last code is at the git t
 
 This is the easiest way to run monAI on a home server for you and your family.
 You need Docker with the `compose` plugin. You do not need `config.yaml`.
+For the LAN address and Tailscale-only access from the internet, follow
+[docs/HOME_SERVER.md](docs/HOME_SERVER.md).
 
 1. Get the code and make the settings file:
 
@@ -118,6 +120,8 @@ You need Docker with the `compose` plugin. You do not need `config.yaml`.
    `CSRF_TRUSTED_ORIGINS`, in `.env`. Run `docker compose up -d` again.
 
    To try monAI first without HTTPS, set `HTTPS_ONLY=false` and open http://localhost:8000.
+   The LAN address and Tailscale setup is in [docs/HOME_SERVER.md](docs/HOME_SERVER.md).
+   Do not forward the app port on the router.
 
 5. Open the app and sign up. Make an account for each person in the family.
    Then set `ALLOW_SIGNUP=false` in `.env` and run `docker compose up -d`.
@@ -172,7 +176,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 | File | Purpose |
 |------|---------|
-| `Dockerfile` / `docker-compose.yml` / `.env.example` | Self-host with Docker (see above) |
+| `Dockerfile` / `docker-compose.yml` / `docker-compose.home.yml` / `.env.example` | Self-host with Docker (see above and [docs/HOME_SERVER.md](docs/HOME_SERVER.md)) |
 | `Procfile` | Generic Heroku-style `gunicorn` start command |
 
 ## License

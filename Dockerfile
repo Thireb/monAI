@@ -1,4 +1,4 @@
-# monAI: the web app image. See README.md ("Self-host with Docker").
+# monAI: the web app image. See README.md ("Self-host with Docker") and docs/HOME_SERVER.md.
 #
 # Stage 1 builds the Python packages from uv.lock. Stage 2 has only what the
 # app needs to run: the packages, the WeasyPrint (PDF) libraries and the code.

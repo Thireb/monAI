@@ -514,6 +514,7 @@ Debt
 
 Self-hosted deployment is supported via **Docker** (`Dockerfile`, `docker-compose.yml`) or any WSGI host.
 For Docker, follow "Self-host with Docker" in the main [README](../README.md).
+To open the app on the home LAN and away from home only through Tailscale, follow [HOME_SERVER.md](HOME_SERVER.md).
 
 Without `config.yaml`, these environment variables configure the app (Docker sets them from `.env`):
 
@@ -522,8 +523,8 @@ Without `config.yaml`, these environment variables configure the app (Docker set
 | `SECRET_KEY` | (required) | 50+ random characters |
 | `DEBUG` | `false` | Debug mode |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Host names, separated by commas |
-| `CSRF_TRUSTED_ORIGINS` | (empty) | Full HTTPS origins, separated by commas |
-| `HTTPS_ONLY` | `true` | `false` turns off the HTTPS redirect, HSTS and secure cookies (only to try the app) |
+| `CSRF_TRUSTED_ORIGINS` | (empty) | Full origins, separated by commas. Use `http://` for a LAN address and `https://` for Tailscale |
+| `HTTPS_ONLY` | `true` | `false` turns off the HTTPS redirect, HSTS and secure cookies. Needed for plain HTTP on localhost or the home LAN |
 | `ALLOW_SIGNUP` | `true` | `false` closes sign-up (also `app.allow_signup` in `config.yaml`) |
 | `TIMEZONE` | `Asia/Karachi` | Server time zone |
 | `DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | `mysql`, `monai`, `root`, empty, `127.0.0.1`, `3306` | Database |

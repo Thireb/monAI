@@ -1,7 +1,10 @@
-# monAI with Docker. See README.md ("Self-host with Docker").
+# monAI with Docker. See README.md ("Self-host with Docker") and docs/HOME_SERVER.md.
 #
 #   cp .env.example .env      # then edit .env
 #   docker compose up -d --build
+#
+# For the home LAN address, also pass docker-compose.home.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.home.yml up -d --build
 #
 # Services: web (the app), db (MariaDB) and alerts (the daily bill alerts).
 name: monai
@@ -47,8 +50,8 @@ services:
       db:
         condition: service_healthy
     ports:
-      # 127.0.0.1 keeps the app off the network. Put HTTPS in front of it
-      # (for example "tailscale serve"), or set MONAI_BIND=0.0.0.0.
+      # 127.0.0.1 keeps the app off the network. Put Tailscale HTTPS in front of it.
+      # For the home LAN address, use docker-compose.home.yml instead of binding 0.0.0.0.
       - "${MONAI_BIND:-127.0.0.1}:${MONAI_PORT:-8000}:8000"
     volumes:
       - logs:/app/logs
