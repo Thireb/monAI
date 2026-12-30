@@ -1,0 +1,12 @@
+# Home-server ports for monAI. Use this file together with docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.home.yml up -d --build
+#
+# The app stays on localhost (for "tailscale serve") and on the LAN address in
+# MONAI_LAN_IP. It is not published on every network interface.
+# See docs/HOME_SERVER.md.
+services:
+  web:
+    ports:
+      - "127.0.0.1:${MONAI_PORT:-8000}:8000"
+      - "${MONAI_LAN_IP:?Set MONAI_LAN_IP in .env to this server LAN address}:${MONAI_PORT:-8000}:8000"
