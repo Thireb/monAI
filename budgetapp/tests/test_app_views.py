@@ -355,7 +355,11 @@ class LineSheetTests(AppViewTestBase):
         self.assertContains(page, "archived, so it is read-only")
         self.assertNotContains(page, 'id="line-form"')
         self.assertNotContains(page, 'id="quick-add"')
-        self.assertNotContains(page, "line-row__open")
+        sheet = self.client.get(reverse("app:line_sheet", kwargs={"pk": self.rent.pk}))
+        self.assertEqual(sheet.status_code, 200)
+        self.assertContains(sheet, "Photos")
+        self.assertNotContains(sheet, "data-photo-gallery")
+        self.assertNotContains(sheet, "Save changes")
 
 
 class MonthBillsTests(AppViewTestBase):

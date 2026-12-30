@@ -1,0 +1,30 @@
+{# Add a receipt photo. Context: action (POST url). Camera stays hidden until JS sees a phone. #}
+<div class="photo-picker" data-photo-picker>
+    <form hx-post="{{ action }}"
+          hx-encoding="multipart/form-data"
+          hx-target="#edit-sheet-body"
+          hx-swap="innerHTML">
+        <label class="btn btn--small" data-photo-gallery>
+            Gallery
+            <input class="visually-hidden"
+                   type="file"
+                   name="photo"
+                   accept="image/*"
+                   data-photo-input>
+        </label>
+    </form>
+    <form hx-post="{{ action }}"
+          hx-encoding="multipart/form-data"
+          hx-target="#edit-sheet-body"
+          hx-swap="innerHTML">
+        <label class="btn btn--small" data-photo-camera hidden>
+            Camera
+            <input class="visually-hidden"
+                   type="file"
+                   name="photo"
+                   accept="image/*"
+                   capture="environment"
+                   data-photo-input>
+        </label>
+    </form>
+</div>

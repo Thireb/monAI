@@ -435,6 +435,29 @@ details[open] > .card__summary::after,
   overflow-wrap: anywhere;
 }
 
+.photo-picker,
+.photo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.photo-strip__item {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.receipt-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
 .line-sheet__edit summary {
   min-height: var(--tap);
   display: flex;

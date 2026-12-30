@@ -38,6 +38,13 @@ from .views.month import (
     RecapView,
 )
 from .views.offline import OfflineUrlsView, OfflineView
+from .views.photos import (
+    LinePhotoCreateView,
+    PhotoDeleteView,
+    PhotoThumbView,
+    PhotoView,
+    SpendPhotoCreateView,
+)
 from .views.month_settings import (
     IncomeUpdateView,
     MonthDeleteView,
@@ -76,6 +83,11 @@ urlpatterns: list[URLPattern] = [
     path("lines/<int:pk>/daily/", LineDailyToggleView.as_view(), name="line_daily"),
     path("lines/<int:pk>/delete/", LineDeleteView.as_view(), name="line_delete"),
     path("lines/<int:pk>/spends/", LineSpendCreateView.as_view(), name="line_spend_create"),
+    path("lines/<int:pk>/photos/", LinePhotoCreateView.as_view(), name="line_photo_create"),
+    path("spends/<int:pk>/photos/", SpendPhotoCreateView.as_view(), name="spend_photo_create"),
+    path("photos/<int:pk>/", PhotoView.as_view(), name="photo"),
+    path("photos/<int:pk>/thumb/", PhotoThumbView.as_view(), name="photo_thumb"),
+    path("photos/<int:pk>/delete/", PhotoDeleteView.as_view(), name="photo_delete"),
     path("goals/", GoalsView.as_view(), name="goals"),
     path("goals/panel/", GoalsPanelView.as_view(), name="goals_panel"),
     path("goals/new/", GoalCreateView.as_view(), name="goal_create"),

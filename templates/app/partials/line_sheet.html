@@ -1,11 +1,20 @@
 {% load app_format %}
-{# Body of the line sheet. Context: line, line_view, budget, form, spends, message, spend_error, edit_open. #}
+{# Body of the line sheet. Context: line, line_view, budget, form, spends, photos, message, spend_error, photo_error, read_only, edit_open. #}
 <div class="stack sheet__content" data-line-sheet="{{ line.pk }}">
     <div class="row">
         <h2 id="edit-sheet-title">{{ line.name }}</h2>
         <button type="button" class="icon-btn" data-close-edit-sheet aria-label="Close">✕</button>
     </div>
     {% if message %}<p class="form-ok" role="status">{{ message }}</p>{% endif %}
+    {% if photo_error %}<p class="form-error" role="alert">{{ photo_error }}</p>{% endif %}
+    <section class="stack" aria-labelledby="line-photos-title">
+        <h3 id="line-photos-title">Photos</h3>
+        {% include "app/partials/photo_strip.html" with photos=photos read_only=read_only %}
+        {% if not read_only %}
+            {% url 'app:line_photo_create' pk=line.pk as line_photo_action %}
+            {% include "app/components/photo_picker.html" with action=line_photo_action %}
+        {% endif %}
+    </section>
     {% if line_view %}
         <div class="line-sheet__figures">
             <div>
@@ -28,6 +37,7 @@
         </div>
         {% include "app/components/progress.html" with pct=line_view.used_pct status=line_view.status label=line.name thick=True %}
     {% endif %}
+    {% if not read_only %}
     <form class="stack line-sheet__spend"
           hx-post="{% url 'app:line_spend_create' pk=line.pk %}"
           hx-target="#edit-sheet-body"
@@ -52,6 +62,7 @@
         {% if spend_error %}<p class="form-error" role="alert">{{ spend_error }}</p>{% endif %}
         <button type="submit" class="btn btn--primary">Save</button>
     </form>
+    {% endif %}
     <section class="stack" aria-labelledby="line-spends-title">
         <h3 id="line-spends-title">Spends and returns</h3>
         {% for spend in spends %}
@@ -66,17 +77,25 @@
                 <span class="money{% if spend.is_return %} money--good{% endif %}">
                     {% if spend.is_return %}+{% endif %}{{ spend.amount|money }}
                 </span>
+                {% if not read_only %}
                 <button type="button"
                         class="btn btn--small btn--ghost"
                         hx-post="{% url 'app:spend_delete' pk=spend.pk %}"
                         hx-target="#edit-sheet-body"
                         data-confirm-tap="Tap again"
                         aria-label="Delete {{ spend.name }}">Delete</button>
+                {% endif %}
             </div>
+            {% include "app/partials/photo_strip.html" with photos=spend.photos.all read_only=read_only %}
+            {% if not read_only %}
+                {% url 'app:spend_photo_create' pk=spend.pk as spend_photo_action %}
+                {% include "app/components/photo_picker.html" with action=spend_photo_action %}
+            {% endif %}
         {% empty %}
             <p class="muted small">Nothing spent on this line yet.</p>
         {% endfor %}
     </section>
+    {% if not read_only %}
     <details class="line-sheet__edit" {% if edit_open %}open{% endif %}>
         <summary>Edit the line</summary>
         <form class="stack"
@@ -111,4 +130,5 @@
             </div>
         </form>
     </details>
+    {% endif %}
 </div>

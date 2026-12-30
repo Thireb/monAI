@@ -1,0 +1,19 @@
+{# Receipt thumbnails. Context: photos, read_only. #}
+<div class="photo-strip">
+    {% for photo in photos %}
+        <figure class="photo-strip__item">
+            <a href="{% url 'app:photo' pk=photo.pk %}" target="_blank" rel="noopener">
+                <img class="receipt-thumb"
+                     src="{% url 'app:photo_thumb' pk=photo.pk %}"
+                     alt="Receipt photo">
+            </a>
+            {% if not read_only %}
+                <button type="button"
+                        class="btn btn--small btn--ghost"
+                        hx-post="{% url 'app:photo_delete' pk=photo.pk %}"
+                        hx-target="#edit-sheet-body"
+                        data-confirm-tap="Tap again">Delete</button>
+            {% endif %}
+        </figure>
+    {% endfor %}
+</div>

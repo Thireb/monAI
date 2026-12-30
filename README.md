@@ -9,6 +9,7 @@ A self-hosted personal budget tracker built with Django. Manage monthly budgets,
 - Monthly budgets with income, expenses, sub-expenses, and returns
 - Categories, tags, debts, bill reminders, and savings goals
 - Web app and PWA at `/app/` (HTMX, anime.js): quick add, offline use, goals, bill alerts by Web Push
+- Receipt photos on a budget line and on each spend, stored in the database
 - Budget PDF export and email (via your own [Resend](https://resend.com) account)
 
 ## Quick start (personal use)
@@ -137,7 +138,7 @@ For the LAN address and Tailscale-only access from the internet, follow
 docker compose exec db sh -c 'mariadb-dump -u monai -p"$MARIADB_PASSWORD" monai' > monai.sql
 ```
 
-The data is in the Docker volume `monai_db-data`. `docker compose down` keeps it.
+The data is in the Docker volume `monai_db-data`. Receipt photos are in the database, so this dump includes them. `docker compose down` keeps it.
 `docker compose down -v` **deletes it**.
 
 ## Project layout
