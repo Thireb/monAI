@@ -1,0 +1,18 @@
+{% extends "admin/change_list.html" %}
+{% block result_list %}
+    {% if storage %}
+        <div class="receipt-storage">
+            <p><strong>Total storage:</strong> {{ storage.total_label }} ({{ storage.count_label }})</p>
+            <p>Line photos: {{ storage.line_label }} ({{ storage.line_count }})</p>
+            <p>Spend photos: {{ storage.spend_label }} ({{ storage.spend_count }})</p>
+            {% if storage.people %}
+                <ul>
+                    {% for person in storage.people %}
+                        <li>{{ person.email }}: {{ person.label }} ({{ person.count }})</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

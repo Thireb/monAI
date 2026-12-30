@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from django.contrib import admin
+from django.db.models import QuerySet
+from django.http import HttpRequest, HttpResponse
+
+from budgetapp.services.receipts import storage_summary
 
 from .models import (
     Budget,
@@ -11,6 +17,7 @@ from .models import (
     Expense,
     Goal,
     GoalContribution,
+    ReceiptPhoto,
     Tag,
     TagTransfer,
 )
@@ -110,3 +117,35 @@ class DebtTransactionAdmin(admin.ModelAdmin):
     list_filter = ("date", "created_at")
     search_fields = ("debt__name", "notes")
     date_hierarchy = "date"
+
+
+@admin.register(ReceiptPhoto)
+class ReceiptPhotoAdmin(admin.ModelAdmin):
+    """Receipt photos and the storage they use in the database."""
+
+    change_list_template = "admin/budgetapp/receiptphoto/change_list.html"
+    list_display = ("id", "expense", "sub_expense", "byte_size", "created_at")
+    readonly_fields = (
+        "expense",
+        "sub_expense",
+        "content_type",
+        "byte_size",
+        "created_at",
+    )
+    exclude = ("image", "thumbnail")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        """Photos are added from the line sheet."""
+        return False
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[ReceiptPhoto]:
+        """List photos without loading the image bytes."""
+        return super().get_queryset(request).defer("image", "thumbnail")
+
+    def changelist_view(
+        self, request: HttpRequest, extra_context: dict[str, Any] | None = None
+    ) -> HttpResponse:
+        """Show the total photo storage above the list."""
+        extra_context = extra_context or {}
+        extra_context["storage"] = storage_summary()
+        return super().changelist_view(request, extra_context=extra_context)

@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Prefetch
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -17,11 +18,20 @@ from django.views import View
 
 from budgetapp.app.forms import LineForm
 from budgetapp.bill_reminder_utils import sync_expense_bill_reminder
-from budgetapp.models import Budget, Expense, SubExpense
+from budgetapp.models import Budget, Expense, ReceiptPhoto, SubExpense
 from budgetapp.services.month import build_month_snapshot
 from budgetapp.services.quick_add import QuickAddError, parse_amount, record_return, record_spend
 
 from .base import month_date, sheet_done
+
+
+def visible_line(request: HttpRequest, pk: int) -> Expense:
+    """Return the user's line ``pk``, including a line in an archived month, or raise 404."""
+    return get_object_or_404(
+        Expense.objects.select_related("budget", "bill_reminder"),
+        pk=pk,
+        budget__user=request.user,
+    )
 
 
 def editable_line(request: HttpRequest, pk: int) -> Expense:
@@ -40,19 +50,27 @@ def render_line_sheet(
     form: LineForm | None = None,
     message: str = "",
     spend_error: str = "",
+    photo_error: str = "",
     edit_open: bool = False,
 ) -> HttpResponse:
     """Render the body of the line sheet for ``line``."""
     snap = build_month_snapshot(line.budget, timezone.localdate())
     line_view = next((item for item in snap.lines if item.id == line.id), None)
+    photo_list = ReceiptPhoto.objects.defer("image", "thumbnail")
+    spends = line.sub_expenses.order_by("-created_at", "-id").prefetch_related(
+        Prefetch("photos", queryset=photo_list)
+    )
     context: dict[str, Any] = {
         "line": line,
         "line_view": line_view,
         "budget": line.budget,
         "form": form or LineForm(instance=line, user=request.user, prefix="edit"),
-        "spends": line.sub_expenses.order_by("-created_at", "-id"),
+        "spends": spends,
+        "photos": photo_list.filter(expense=line),
         "message": message,
         "spend_error": spend_error,
+        "photo_error": photo_error,
+        "read_only": line.budget.is_archived,
         "edit_open": edit_open or bool(form and form.errors),
     }
     return render(request, "app/partials/line_sheet.html", context)
@@ -108,7 +126,7 @@ class LineSheetView(LoginRequiredMixin, View):
 
     def get(self, request: HttpRequest, pk: int) -> HttpResponse:
         """Render the sheet for the line."""
-        return render_line_sheet(request, editable_line(request, pk))
+        return render_line_sheet(request, visible_line(request, pk))
 
     def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         """Save the edited line. Form errors come back with status 200, so HTMX shows them."""

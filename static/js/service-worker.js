@@ -1,6 +1,6 @@
 // Service Worker for the monAI PWA
 // Increment CACHE_VERSION to force a full cache clear.
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const STATIC_CACHE = `monai-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `monai-pages-${CACHE_VERSION}`;
 
@@ -174,11 +174,12 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network only: API calls, admin and account pages (login, logout)
+  // Network only: API calls, admin, account pages, and private receipt photos
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/admin/') ||
-    url.pathname.startsWith('/accounts/')
+    url.pathname.startsWith('/accounts/') ||
+    url.pathname.startsWith('/app/photos/')
   ) {
     return;
   }

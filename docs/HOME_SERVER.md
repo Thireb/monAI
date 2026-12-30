@@ -101,6 +101,9 @@ If you change the Tailscale name or the LAN address, update `ALLOWED_HOSTS` and
 | On the home network | `http://192.168.1.20:8000` |
 | Away from home | `https://myserver.tailnet.ts.net` |
 
+**Backup:** `docker compose exec db sh -c 'mariadb-dump -u monai -p"$MARIADB_PASSWORD" monai' > monai.sql`
+Receipt photos are stored in the database, so this dump includes them.
+
 **Update:** `git pull`, then run the start command in step 2 again.
 
 **Logs:** `docker compose -f docker-compose.yml -f docker-compose.home.yml logs -f web`

@@ -267,6 +267,10 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 
+# Receipt uploads are checked again in the photo service. 8 MB plus form overhead.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 9 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 9 * 1024 * 1024
+
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

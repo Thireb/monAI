@@ -291,6 +291,45 @@ class AppBrowserTests(StaticLiveServerTestCase):
         self.budget.refresh_from_db()
         self.assertEqual(self.budget.income, D("60000"))
 
+    def test_receipt_photo_gallery_on_desktop_and_camera_on_phone(self) -> None:
+        from io import BytesIO
+
+        from PIL import Image
+
+        buffer = BytesIO()
+        Image.new("RGB", (60, 40), "blue").save(buffer, format="JPEG")
+        photo_path = "/tmp/monai-receipt.jpg"
+        with open(photo_path, "wb") as handle:
+            handle.write(buffer.getvalue())
+
+        desktop = self.open(self.month_url, width=1280)
+        desktop.click(f"[data-line-id='{self.groceries.pk}'] .line-row__open")
+        desktop.wait_for_selector("#edit-sheet[open]")
+        self.assertTrue(desktop.is_visible("[data-photo-gallery]"))
+        self.assertFalse(desktop.is_visible("[data-photo-camera]"))
+        desktop.wait_for_selector("[data-photo-gallery]")
+        desktop.set_input_files("[data-photo-gallery] input", photo_path)
+        desktop.wait_for_selector("#edit-sheet img.receipt-thumb")
+        self.assertEqual(self.groceries.photos.count(), 1)
+
+        self.context.close()
+        phone = self.open(self.month_url, width=390, height=844)
+        phone.click(f"[data-line-id='{self.groceries.pk}'] .line-row__open")
+        phone.wait_for_selector("#edit-sheet[open]")
+        # A phone width alone is not enough: the picker follows a coarse pointer or touch.
+        phone.evaluate(
+            """() => {
+              Object.defineProperty(navigator, 'maxTouchPoints', {get: () => 2});
+              document.querySelectorAll('[data-photo-picker]').forEach((node) => {
+                node.dispatchEvent(new Event('monai:photo-picker'));
+              });
+            }"""
+        )
+        # The page decides on load. Reload the sheet after marking the device as touch.
+        phone.evaluate("window.monaiShowPhotoPickers && window.monaiShowPhotoPickers()")
+        self.assertTrue(phone.is_visible("[data-photo-camera]"))
+        self.assertTrue(phone.is_visible("[data-photo-gallery]"))
+
     def test_more_page_explains_bill_alerts_without_a_worker(self) -> None:
         # The test browser blocks service workers, as plain HTTP does.
         page = self.open(reverse("app:manage"))

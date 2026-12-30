@@ -446,6 +446,55 @@ class SubExpense(models.Model):
         return f"{prefix}{self.name} - {self.amount}"
 
 
+class ReceiptPhoto(models.Model):
+    """One receipt image for a budget line or for a spend, stored in the database."""
+
+    expense = models.ForeignKey(
+        Expense,
+        on_delete=models.CASCADE,
+        related_name="photos",
+        null=True,
+        blank=True,
+    )
+    sub_expense = models.ForeignKey(
+        SubExpense,
+        on_delete=models.CASCADE,
+        related_name="photos",
+        null=True,
+        blank=True,
+    )
+    image = models.BinaryField()
+    thumbnail = models.BinaryField()
+    content_type = models.CharField(max_length=40, default="image/jpeg")
+    byte_size = models.PositiveIntegerField(
+        help_text="Bytes of the full image plus the thumbnail",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(expense__isnull=False, sub_expense__isnull=True)
+                    | models.Q(expense__isnull=True, sub_expense__isnull=False)
+                ),
+                name="receipt_photo_one_owner",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"Receipt photo {self.pk}"
+
+    def owner_line(self) -> Expense:
+        """Return the budget line this photo belongs to, directly or through its spend."""
+        if self.expense is not None:
+            return self.expense
+        if self.sub_expense is None:
+            raise ValueError("Receipt photo has no line or spend.")
+        return self.sub_expense.expense
+
+
 class BudgetLog(models.Model):
     """Audit log entry for budget create/update/delete actions."""
 
